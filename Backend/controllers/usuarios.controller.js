@@ -4,13 +4,13 @@ const dbConfig = require('../config/database');
 // Crear un nuevo usuario
 const createUsuario = async (req, res) => {
   try {
-    const { nombre_usuario, email, password, id_rol_sistema, activo } = req.body;
+    const { nombre_usuario, password, id_rol_sistema } = req.body;
     
     const connection = await mysql.createConnection(dbConfig);
     
     const [result] = await connection.execute(
-      'INSERT INTO usuarios (nombre_usuario, email, password, id_rol_sistema, activo) VALUES (?, ?, ?, ?, ?)',
-      [nombre_usuario, email, password, id_rol_sistema, activo]
+      'INSERT INTO usuarios (nombre_usuario, password, id_rol_sistema) VALUES (?, ?, ?)',
+      [nombre_usuario, password, id_rol_sistema]
     );
     
     await connection.end();
@@ -18,7 +18,7 @@ const createUsuario = async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'Usuario creado exitosamente',
-      data: { id_usuario: result.insertId, nombre_usuario, email, id_rol_sistema, activo }
+      data: { id_usuario: result.insertId, nombre_usuario, id_rol_sistema }
     });
   } catch (error) {
     console.error('Error al crear usuario:', error);
@@ -35,12 +35,13 @@ const getAllUsuarios = async (req, res) => {
   try {
     const connection = await mysql.createConnection(dbConfig);
     
-    const [rows] = await connection.execute('SELECT id_usuario, nombre_usuario, email, id_rol_sistema, activo, fecha_creacion FROM usuarios');
+    const [rows] = await connection.execute('SELECT * FROM usuarios');
     
     await connection.end();
     
     res.status(200).json({
       success: true,
+      message: 'Usuarios obtenidos exitosamente',
       data: rows
     });
   } catch (error) {
@@ -60,10 +61,7 @@ const getUsuarioById = async (req, res) => {
     
     const connection = await mysql.createConnection(dbConfig);
     
-    const [rows] = await connection.execute(
-      'SELECT id_usuario, nombre_usuario, email, id_rol_sistema, activo, fecha_creacion FROM usuarios WHERE id_usuario = ?',
-      [id]
-    );
+    const [rows] = await connection.execute('SELECT * FROM usuarios WHERE id_usuario = ?', [id]);
     
     await connection.end();
     
@@ -76,6 +74,7 @@ const getUsuarioById = async (req, res) => {
     
     res.status(200).json({
       success: true,
+      message: 'Usuario obtenido exitosamente',
       data: rows[0]
     });
   } catch (error) {
@@ -92,22 +91,14 @@ const getUsuarioById = async (req, res) => {
 const updateUsuario = async (req, res) => {
   try {
     const { id } = req.params;
-    const { nombre_usuario, email, password, id_rol_sistema, activo } = req.body;
+    const { nombre_usuario, password, id_rol_sistema } = req.body;
     
     const connection = await mysql.createConnection(dbConfig);
     
-    let query = 'UPDATE usuarios SET nombre_usuario = ?, email = ?, id_rol_sistema = ?, activo = ?';
-    let params = [nombre_usuario, email, id_rol_sistema, activo];
-    
-    if (password) {
-      query += ', password = ?';
-      params.push(password);
-    }
-    
-    query += ' WHERE id_usuario = ?';
-    params.push(id);
-    
-    const [result] = await connection.execute(query, params);
+    const [result] = await connection.execute(
+      'UPDATE usuarios SET nombre_usuario = ?, password = ?, id_rol_sistema = ? WHERE id_usuario = ?',
+      [nombre_usuario, password, id_rol_sistema, id]
+    );
     
     await connection.end();
     
@@ -121,7 +112,7 @@ const updateUsuario = async (req, res) => {
     res.status(200).json({
       success: true,
       message: 'Usuario actualizado exitosamente',
-      data: { id_usuario: id, nombre_usuario, email, id_rol_sistema, activo }
+      data: { id_usuario: id, nombre_usuario, id_rol_sistema }
     });
   } catch (error) {
     console.error('Error al actualizar usuario:', error);
